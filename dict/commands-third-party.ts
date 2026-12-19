@@ -45,7 +45,7 @@ export const thirdParty: Record<string, string> = {
   "review-loop": "循环审查与修正", 
   // Child-pane internal command; not normally registered in the parent TUI.
   "pi-subagents-bridge": "子代理面板内部请求分发",
-  // pi-btw@0.8.0 (extensions/btw.ts command table).
+  // pi-btw@0.11.0 (extensions/btw.ts command table).
   "btw": "继续旁路对话（--save 可保存可见记录）",
   "side": "继续旁路对话（btw 别名）",
   "btw:tangent": "开始或继续不继承上下文的旁路对话",
@@ -56,6 +56,8 @@ export const thirdParty: Record<string, string> = {
   "btw:summarize": "总结旁路对话并注入主会话",
   "btw:model": "查看、设置或清除旁路专用模型",
   "btw:thinking": "查看、设置或清除旁路思考级别",
+  "btw:copy": "复制最近一条旁路回答；加 --all 复制整个线程",
+  "btw:compact": "压缩旁路会话上下文，可附加摘要要求",
   // pi-goal-x@0.32.3 (extensions/goal-commands.ts).
   "goal": "通过澄清、规划和确认起草普通目标",
   "sisyphus": "通过澄清、规划和确认起草持续执行目标",
@@ -169,9 +171,19 @@ export const thirdParty: Record<string, string> = {
   "write-document": "编写和整理技术文档",
   // @juicesharp/rpiv-todo@2.12.0 (todo.ts, COMMAND_NAME = "todos").
   "todos": "按状态分组列出当前分支的全部待办",
-  // @juicesharp/rpiv-ask-user-question@2.12.0 与 openwiki@0.7.2 只注册工具和技能（openwiki 另提供 skill:openwiki），没有斜杠命令。
+  // Pi 实际发现的技能命令（/skill:*）。
+  "openwiki": "按需检索、阅读、初始化或更新仓库的 OpenWiki",
+  "canvas-design": "创作海报或静态视觉作品，输出 PNG 或 PDF",
+  "figma-build": "根据代码或规格在 Figma 中创建设计，复用现有设计系统",
+  "figma-codegen": "将 Figma 设计转换为适配项目框架的代码",
+  "archify": "生成可交互、可导出的 HTML 架构图和流程图",
+  "archify-review": "从价值、成本和影响评审 Archify 的议题、PR 和代码",
+  "impeccable": "设计、评审和改进前端界面及交互体验",
+  "ppt-master": "制作、套用模板或美化可编辑的 PowerPoint 演示文稿",
   // @injaneity/pi-computer-use
   "computer-use": "查看电脑操作扩展的配置",
+  // @blueocean223/pi-provider@0.5.0
+  "provider": "管理 models.json 中的自定义模型提供商和中转服务",
   // context-mode：技能命令（/skill:ctx-*）
   "ctx-doctor": "检查 Context Mode 的安装和运行状态",
   "ctx-stats": "查看 Context Mode 节省的上下文用量",
