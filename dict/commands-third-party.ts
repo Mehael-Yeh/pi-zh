@@ -170,4 +170,33 @@ export const thirdParty: Record<string, string> = {
   // @juicesharp/rpiv-todo@2.12.0 (todo.ts, COMMAND_NAME = "todos").
   "todos": "按状态分组列出当前分支的全部待办",
   // @juicesharp/rpiv-ask-user-question@2.12.0 与 openwiki@0.7.2 只注册工具和技能（openwiki 另提供 skill:openwiki），没有斜杠命令。
+  // @injaneity/pi-computer-use
+  "computer-use": "查看电脑操作扩展的配置",
+  // context-mode：技能命令（/skill:ctx-*）
+  "ctx-doctor": "检查 Context Mode 的安装和运行状态",
+  "ctx-stats": "查看 Context Mode 节省的上下文用量",
+  "ctx-upgrade": "将 Context Mode 更新到最新版本",
+  // Ponytail：扩展命令与同名技能共用说明。
+  "ponytail": "设置 Ponytail 模式，或查看状态和设置默认模式",
+  "ponytail-review": "审查当前改动的正确性、安全性和测试覆盖",
+  "ponytail-audit": "审查整个仓库，按严重程度列出问题，不修改代码",
+  "ponytail-gain": "查看 Ponytail 基准测试测得的代码、成本和速度收益",
+  "ponytail-debt": "列出代码中标记的权宜处理和技术债",
+  "ponytail-help": "查看 Ponytail 的模式、技能和命令",
+  "ponytail-task-to-pr": "根据任务创建或继续 GitHub PR，并审查和修正改动",
+  // openui-forge：技能命令（/skill:openui-forge*）
+  "openui-forge": "使用 OpenUI 搭建、集成并验证生成式 UI",
+  "openui-forge-zh": "使用 OpenUI 搭建生成式 UI，支持多种模型提供商和后端语言",
+  "openui-forge-anthropic": "使用 Anthropic Claude SDK 构建 OpenUI 后端，并转换为 OpenAI NDJSON 流",
+  "openui-forge-csharp": "使用 ASP.NET Core Minimal API 构建 OpenUI 后端",
+  "openui-forge-elixir": "使用 Plug.Conn 和 Req 构建支持分块 SSE 的 OpenUI 后端",
+  "openui-forge-go": "使用 Go 的 net/http 构建支持 SSE 的 OpenUI 后端",
+  "openui-forge-java": "使用 Spring Boot WebFlux 构建 OpenUI 后端",
+  "openui-forge-langchain": "使用 LangChain 和 LangGraph 构建 OpenUI 后端",
+  "openui-forge-openai": "使用 OpenAI SDK 构建支持流式聊天补全的 OpenUI 后端",
+  "openui-forge-php": "使用 Laravel 构建 OpenUI 后端并转发 OpenAI SSE 流",
+  "openui-forge-python": "使用 FastAPI 构建 OpenUI 后端，支持 OpenAI 和 Anthropic",
+  "openui-forge-ruby": "使用 Ruby on Rails 构建支持 SSE 的 OpenUI 后端",
+  "openui-forge-rust": "使用 Axum 构建支持异步 SSE 的 OpenUI 后端",
+  "openui-forge-vercel": "使用 Vercel AI SDK 构建支持流式响应和工具调用的 OpenUI 后端",
 };

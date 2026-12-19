@@ -50,6 +50,13 @@ if (skipped.length) {
   console.log(`SKIP: ${skipped.length} 个基线文件在本地已不存在（涉及 ${packages.join(', ')}）——包被卸载或升级；` +
     '用 tools/check-upgrades.ps1 复核后更新 baseline/upgrade-baseline.json。');
 }
+// Pi presents skill commands with a `skill:` prefix; check specific translations beat the generic fallback.
+for (const name of ['ctx-doctor', 'ponytail-review', 'openui-forge-python']) {
+  const item = { value: `skill:${name}`, label: `skill:${name}`, description: 'Original' };
+  const result = commandMenu.translateSuggestions({ prefix: '/skill:', items: [item] }, dictionary);
+  assert.ok(dictionary[name]);
+  assert.deepEqual(result.items[0], { ...item, description: `${dictionary[name]} · Original` });
+}
 const original = new CombinedAutocompleteProvider([...BUILTIN_SLASH_COMMANDS, { name: 'unknown-test', description: 'Unknown command' }], process.cwd());
 const wrapped = commandMenu.wrapProvider(original, dictionary);
 const options = { signal: new AbortController().signal };
