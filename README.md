@@ -7,8 +7,8 @@
 ```
 → 自动压缩                          true
   自动补全最多显示条目                8
+  上下文过大时自动压缩
   Automatically compact context when it gets too large
-  中文：上下文过大时自动压缩
   输入即搜索 · 回车/空格 修改 · Esc 取消
 ```
 
@@ -17,7 +17,7 @@
 | 功能 | 效果 |
 | --- | --- |
 | 命令菜单 | 斜杠命令补全列表的说明显示为「中文 · 原说明」，命令名与参数不变 |
-| 设置界面 `/settings` | 标签中文、英文原说明保留并追加「中文：…」行、值列对齐不变、提示行中文 |
+| 设置界面 `/settings` | 标签中文，底部说明先中文、后英文；子菜单保留英文原名和快捷键 |
 | 选择器（`/theme` `/model` `/thinking` `/images` `/sessions` `/tree` `/login` 等） | 行内说明「英文 · 中文」、标题、空态、提示行中文 |
 | 未导出的对话框（`/trust` `/config` `/bug` `/share`、scoped models、首次运行引导…） | 编辑器容器兜底：整行文案中文 |
 | `/hotkeys` 速查表 | 画框表格按单元格等宽翻译，含第三方扩展说明，边框不错位 |
@@ -89,7 +89,7 @@ Pi 没有界面翻译钩子，扩展加载器解析到的包与 Pi 实际运行�
 | 段落 | 用途 |
 | --- | --- |
 | `labels` | 列表行的**标签列**、独立标题行（带 `✓` 的行自动去标记后匹配） |
-| `descriptions` | 选项说明：选中项会追加「中文：…」行；列表行的行内说明也查这里 |
+| `descriptions` | 选项说明：选中项先显示中文，下一行显示英文；列表行的行内说明也查这里 |
 | `texts` | 整行文案：标题、提示行、空态、对话框标题与选项 |
 | `patterns` | 带变量的整行：`["锚定正则", "中文模板（$1 等）"]` |
 | `values` | 值列取值：`true`→`开`、`sse`→`SSE` 等（同宽替换，不破坏对齐） |
@@ -99,9 +99,11 @@ Pi 没有界面翻译钩子，扩展加载器解析到的包与 Pi 实际运行�
 | `extensionTexts` | 第三方扩展注册的文案（`/hotkeys` 的「扩展」小节）；不在 Pi 源码里，故单独成段、不做漂移检查 |
 | `paragraphs` | 会被折行的多行段落（如 `/bug` 的隐私声明）：拼回整段再查表，命中后按宽度重排 |
 | `paragraphPatterns` | 含动态内容的多行段落 |
-| `inline` | 单行说明格式：`en+zh`「英文 · 中文」（默认）、`zh` 只中文、`zh+en`「中文 · 英文」 |
+| `inline` | 单行说明格式：`zh+en`「中文 · 英文」（当前配置）、`zh` 只中文、`en+zh`「英文 · 中文」 |
 
 命中顺序：多行段落（拼回整段后用 `paragraphs` / `paragraphPatterns`）→ 整行精确（`texts` → `labels` → `extensionTexts`）→ `patterns`（**首个命中即返回，所以更具体的模板要放前面**）→ 标签列 + 值列。
+
+`/provider` 的独立词典为 `dict/provider.json`，`@` 按顺序代表动态参数。`lib/provider-zh.ts` 适配 `@blueocean223/pi-provider` 0.5.0 的添加向导、编辑、中转、模型管理、兼容性、测试和确认页面。仅在该插件的 TUI 控件中翻译，快捷键说明用中文短句；远端返回的错误、JSON 内容和模型名称保留原文。插件改变目录或渲染方式后需重新验证。
 
 写作规则（`tools/verify-ui.mjs` 会强制检查）：
 
@@ -121,6 +123,7 @@ Pi 没有界面翻译钩子，扩展加载器解析到的包与 Pi 实际运行�
 cd "$HOME\.pi\agent\extensions\pi-zh"
 
 node tools/verify-ui.mjs --strict   # 离线渲染真实组件并断言（--strict 把警告当失败）
+node tools/verify-provider.mjs      # Node 24，需本机安装 @blueocean223/pi-provider（可传包目录）
 node tools/coverage.mjs --show 12   # 界面字面量覆盖率盘点，列出未覆盖文案
 node tools/audit-ui.mjs             # 主题通路审计（theme.fg/bold、showStatus/showError、keyHint…）
 node tools/verify.mjs "$HOME\.pi\agent\install\releases\1.3.0\node_modules"   # 命令菜单验证
@@ -154,7 +157,7 @@ pwsh tools/check-upgrades.ps1                                                # �
 | --- | --- |
 | 界面全英文 | 先 `/reload`；仍不行看 `ui-zh.log` 是否有 `[FAIL]`/`[source]` 未命中，必要时完全重启 Pi |
 | 大部分中文、个别屏没变 | 词典缺词：按 `[未译]` 行补 `texts`/`chromeTitles`/`statusPatterns`/`textPatterns` |
-| 设置项标签中文但没有「中文：…」行 | 该条没进 `descriptions`（误放进 `texts` 会被就地替换） |
+| 设置项标签中文但没有中文说明 | 该条没进 `descriptions`（误放进 `texts` 会被就地替换） |
 | 命令菜单没中文 | 该命令不在词典；或原说明已含中文（幂等跳过） |
 | 与 Vim 等其他编辑器扩展冲突 | 两者都占用 `setEditorComponent`，后设置者生效（界面汉化不占编辑器） |
 
@@ -171,6 +174,7 @@ pi-zh/
 │   ├── commands.json           命令菜单词典（用户维护）
 │   └── commands-third-party.ts 三方包命令词典（含别名/条件命令/提示模板）
 ├── tools/                      维护脚本（不随 Pi 加载）
+│   ├── verify-provider.mjs     /provider 控件与词典验证
 │   ├── verify-ui.mjs           界面汉化离线验证
 │   ├── verify.mjs              命令菜单验证
 │   ├── coverage.mjs            界面字面量覆盖率盘点

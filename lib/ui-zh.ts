@@ -1,5 +1,5 @@
 /**
- * Pi 界面汉化（风格 A：列表行标签中文 + 说明“英文原文 + 中文”两行）。
+ * Pi 界面汉化（设置说明：中文在前，英文在后）。
  *
  * 为什么不能直接 import 组件类？
  *   运行中的 pi 由 dist/bundle/cli-runtime.js 动态 import dist/bundle/chunks/*.js，
@@ -16,13 +16,15 @@
  */
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
+import { providerPaintText, renderingProvider } from "./provider-zh.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export interface UiDictionary {
   labels?: Record<string, string>;
-  /** 列表项说明：只用于追加「中文：…」行与 SelectList 行内说明，不会就地替换英文原文。 */
+  /** 列表项说明：设置列表先显示中文再保留英文；SelectList 可按 inline 设为双语。 */
   descriptions?: Record<string, string>;
+  descriptionPatterns?: [string, string][];
   texts?: Record<string, string>;
   /**
    * 第三方扩展自己注册的文案（如 `/hotkeys` 里“扩展”小节的快捷键说明）。
@@ -85,8 +87,8 @@ export interface UiZhResult {
 const RENDER_FLAG = Symbol.for("pi.uiZh.renderPatched");
 const TRUE_RENDER_FLAG = Symbol.for("pi.uiZh.trueRender");
 const THEME_FLAG = Symbol.for("pi.uiZh.themePatched");
-const ITEM_FLAG = Symbol.for("pi.uiZh.renderItemPatched");
-const HINT_FLAG = Symbol.for("pi.uiZh.hintPatched");
+const ITEM_FLAG = Symbol.for("pi.uiZh.originalRenderItem");
+const MAIN_LIST_FLAG = Symbol.for("pi.uiZh.originalMainList");
 const INSTALL_FLAG = Symbol.for("pi.uiZh.installed");
 const DICT_FLAG = Symbol.for("pi.uiZh.dict");
 // 已安装的包裹统一从这些 globalThis 槽位取“当前实现”，所以 /reload 换成新代码后，
@@ -98,7 +100,7 @@ const CHROME_FLAG = Symbol.for("pi.uiZh.chrome");
 const ADDCHILD_FLAG = Symbol.for("pi.uiZh.trueAddChild");
 // 补丁点（新增/变更要打补丁的类或方法）有改动时 +1：
 // /reload 会在同一进程重跑安装，版本号不同就重新安装新补丁（已有补丁不会重复套娃）。
-const CODE_VERSION = 13;
+const CODE_VERSION = 16;
 
 const errText = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
 
@@ -178,6 +180,14 @@ function lookupDescription(d: UiDictionary, text: string | undefined): string | 
   if (!key) return undefined;
   const direct = d.descriptions?.[key];
   if (direct) return direct;
+  for (const [source, replacement] of d.descriptionPatterns ?? []) {
+    try {
+      const re = new RegExp(source);
+      if (re.test(key)) return key.replace(re, replacement);
+    } catch {
+      /* 忽略非法词典正则 */
+    }
+  }
   const suffix = " · default";
   if (key.endsWith(suffix)) {
     const base = d.descriptions?.[key.slice(0, -suffix.length).trim()];
@@ -623,7 +633,7 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
             if (!next) break;
             joined = `${joined} ${next}`;
           }
-          const exact = dictionary.paragraphs?.[joined];
+          const exact = dictionary.paragraphs?.[joined] ?? (j > i ? lookupText(dictionary, joined) : undefined);
           if (exact) {
             hit = exact;
             end = j;
@@ -704,30 +714,39 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
   each("SettingsList", (SettingsList) => {
     let applied = false;
     if (patchRender(SettingsList, (self, lines, width) => {
-      wrapSettingsTheme(self, dict, visibleWidth);
+      if (self.submenuComponent) {
+        lines = lines.map(line => {
+          const { plain, map } = analyzeLine(line);
+          const key = plain.trim();
+          const body = key.replace(/^Step \d+\/\d+ · /, "");
+          const title = lookupText(dict, body) ?? lookupLabel(dict, body) ?? lookupDescription(dict, body);
+          if (!title || !body || title === body) return line;
+          const start = plain.indexOf(body);
+          return truncateToWidth(splicePlain(line, map, start, start + body.length, title + " · " + body), width);
+        });
+      }
       return eng("SettingsList")(lines, width);
     })) {
       applied = true;
     }
-    // 2) 设置项说明：英文原文之后补一行“中文：…”
-    if (SettingsList?.prototype && typeof SettingsList.prototype.addHintLine === "function" && !SettingsList.prototype[HINT_FLAG]) {
-      const originalAddHint = SettingsList.prototype.addHintLine;
-      SettingsList.prototype.addHintLine = function (this: any, lines: string[], width: number) {
-        try {
-          const items = typeof this.getDisplayItems === "function" ? this.getDisplayItems() : undefined;
-          const selected = items?.[this.selectedIndex];
-          const zh = lookupDescription(dict, selected?.description);
-          if (zh) lines.push(this.theme.description(`  中文：${zh}`));
-        } catch {
-          /* 忽略 */
-        }
-        return originalAddHint.call(this, lines, width);
+    // 仅在绘制时使用副本，让 Pi 自己折行；搜索、选中项和保存值仍使用原数据。
+    const proto = SettingsList?.prototype;
+    if (typeof proto?.renderMainList === "function") {
+      const renderMain = proto[MAIN_LIST_FLAG] ??= proto.renderMainList;
+      proto.renderMainList = function (width: number) {
+        wrapSettingsTheme(this, dict, visibleWidth);
+        const nested = this.items.some((item: any) => ["light-theme", "anthropicExtraUsage", "cacheMisses"].includes(item.id));
+        const display = (item: any) => {
+          const label = nested && lookupLabel(dict, item.label);
+          const zh = lookupDescription(dict, item.description);
+          return { ...item, label: label ? label + " · " + item.label : item.label,
+            description: zh ? zh + "\n" + item.description : item.description };
+        };
+        const view = Object.create(this);
+        view.items = this.items.map(display);
+        view.filteredItems = this.filteredItems === this.items ? view.items : this.filteredItems.map(display);
+        return renderMain.call(view, width);
       };
-      Object.defineProperty(SettingsList.prototype, HINT_FLAG, { configurable: true, writable: true, value: true });
-      log("  └ SettingsList.addHintLine 已汉化（设置项中文说明行）");
-      applied = true;
-    } else if (SettingsList?.prototype && typeof SettingsList.prototype.addHintLine !== "function") {
-      log("  └ SettingsList.addHintLine 不存在（本版 pi 不可用，说明行改为仅英文）");
     }
     return applied;
   });
@@ -735,8 +754,8 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
   // 3) SelectList 类界面（/theme、/thinking、/images、设置二级菜单…）：行标签列 + 行内说明
   each("SelectList", (SelectList) => {
     let applied = false;
-    if (SelectList?.prototype && typeof SelectList.prototype.renderItem === "function" && !SelectList.prototype.renderItem[ITEM_FLAG]) {
-      const originalRenderItem = SelectList.prototype.renderItem;
+    if (SelectList?.prototype && typeof SelectList.prototype.renderItem === "function") {
+      const originalRenderItem = SelectList.prototype[ITEM_FLAG] ??= SelectList.prototype.renderItem;
       const wrappedRenderItem = function (this: any, item: any, isSelected: boolean, width: number, description: string | undefined, primaryColumnWidth: number) {
         let desc = description;
         if (typeof desc === "string" && desc.length > 0) {
@@ -746,11 +765,18 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
             desc = mode === "zh+en" ? `${zh} · ${desc}` : mode === "en+zh" ? `${desc} · ${zh}` : zh;
           }
         }
+        const label = item.label?.trim();
+        const parsed = label && splitMarker(label);
+        const zhLabel = parsed && (item.value === "__clear__" || parsed.body === "automatic" ||
+          (parsed.body === item.value && lookupDescription(dict, description))) && lookupLabel(dict, parsed.body);
+        if (zhLabel) {
+          item = { ...item, label: parsed.marker + zhLabel + " · " + parsed.body };
+          primaryColumnWidth = Math.max(primaryColumnWidth, visibleWidth(item.label) + 2);
+        }
         return originalRenderItem.call(this, item, isSelected, width, desc, primaryColumnWidth);
       };
-      Object.defineProperty(wrappedRenderItem, ITEM_FLAG, { value: true, configurable: true, writable: true });
       SelectList.prototype.renderItem = wrappedRenderItem;
-      applied = true;
+      applied = !SelectList.prototype[RENDER_FLAG];
     }
     if (patchRender(SelectList, (_self, lines, width) => eng("SelectList")(lines, width))) {
       applied = true;
@@ -771,7 +797,7 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
   // 5) 兜底：挂到“编辑器容器”里的屏幕（/trust、/config、首次运行等类未导出的对话框）。
   //    editorContainer = 持有 Editor 的那个 Container；只有它的子节点会被翻译，
   //    聊天记录（ScrollView）与输入框绝不经过这里。
-  const editorClass = candidates["Editor"]?.[0]?.value;
+  const editors = candidates["Editor"] ?? [];
   // 这两个 WeakSet 必须跨 /reload 共享：addChild 挂钩是旧代码装的，包裹会被换成新代码，
   // 若各用各的新实例，旧挂钩写进旧集合、新包裹读新集合，兜底汉化会直接失效。
   const chromeState = ((globals as any)[CHROME_FLAG] ??= {
@@ -784,7 +810,7 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
   const markChrome = (container: any, child: any): void => {
     try {
       if (!child || typeof child !== "object") return;
-      if (editorClass && child instanceof editorClass) {
+      if (editors.some(({ value }) => child instanceof value)) {
         editorContainers.add(container); // 编辑器被加回来 ⇒ 这个容器就是编辑器容器
         return;
       }
@@ -815,7 +841,7 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
       return trueOriginal.call(this, child);
     };
   };
-  if (editorClass) {
+  if (editors.length) {
     for (const name of ["Container", "VStack", "Box", "ScrollView"]) {
       for (const cand of candidates[name] ?? []) patchAddChild(cand.value);
     }
@@ -903,6 +929,10 @@ export async function installUiZh(options: UiZhOptions = {}): Promise<UiZhResult
       function (this: any, ...args: any[]) {
         const last = args.length - 1;
         const text = args[last];
+        if (typeof text === "string" && renderingProvider()) {
+          args[last] = providerPaintText(text, method === "fg" ? args[0] : undefined);
+          return original.apply(this, args);
+        }
         if (typeof text === "string") {
           const trimmed = text.trim();
           const zh =
@@ -1002,6 +1032,11 @@ function translateLine(
   const trimmed = plain.trim();
   if (!trimmed) return line;
 
+  const selected = /^([→>]\s+)(.+)$/.exec(trimmed);
+  if (selected && dict.labels?.[selected[2]]) {
+    const start = plain.indexOf(trimmed) + selected[1].length;
+    return truncate(splicePlain(line, map, start, plain.trimEnd().length, dict.labels[selected[2]]), width);
+  }
   // 整行匹配先查 texts，再退到 labels（同一个键可能既是列表标签又是独立标题行，例如 “Project trust”）。
   const whole = lookupText(dict, trimmed) ?? lookupLabel(dict, trimmed) ?? lookupExtensionText(dict, trimmed);
   if (whole) {

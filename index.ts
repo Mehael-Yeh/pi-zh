@@ -10,6 +10,7 @@
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { installCommandMenu } from "./lib/command-menu.js";
+import { installProviderZh } from "./lib/provider-zh.js";
 import { installUiZh } from "./lib/ui-zh.js";
 
 export default function (pi: ExtensionAPI) {
@@ -27,6 +28,7 @@ function installUi(ctx: ExtensionContext): void {
   let liveTheme: unknown;
   try {
     liveTheme = ctx.ui.theme;
+    installProviderZh(ctx.ui);
   } catch {
     liveTheme = undefined;
   }

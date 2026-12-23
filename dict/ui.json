@@ -1,8 +1,27 @@
 {
-  "_comment": "Pi 界面汉化词典（风格 A：列表行标签中文 + 说明「英文原文 + 中文：…」两行）。键 = 界面上的英文原文（比对时去掉首尾空白），值 = 中文。labels=列表行标签列；descriptions=列表项说明（只用于追加「中文：…」行与 SelectList 行内说明，不会就地替换英文原文）；texts=整行文案（标题/提示/子菜单说明）；values=设置项取值列。校对：node verify-ui.mjs 批次17：通知/会话摘要/缓存未命中类文案与模板。 批次18：启动帮助提示行。 批次19：启动头部按键提示与资源分节标题。",
-  "inline": "en+zh",
+  "_comment": "Pi 界面汉化词典：标签中文；选项与说明按中文 + 英文呈现。键 = 界面上的英文原文（比对时去掉首尾空白），值 = 中文。labels=列表行标签列；descriptions=列表项说明译文；texts=整行文案（标题/提示/子菜单说明）；values=设置项取值列。",
+  "inline": "zh+en",
+  "descriptionPatterns": [
+    ["^([0-9]+) offered$", "提供 $1 个工具"],
+    ["^connected · ([0-9]+) tools?( · resources)? · (codemode|deferred|direct|hidden) · (.+)$", "已连接 · $1 个工具$2 · $3 · $4"],
+    ["^failed: (.+) · (codemode|deferred|direct|hidden) · (.+)$", "连接失败：$1 · $2 · $3"],
+    ["^(.+) queues follow-up messages until agent stops\\. 'one-at-a-time': deliver one, wait for response\\. 'all': deliver all at once\\.$", "按 $1 将后续消息排队，智能体停止后再发送。one-at-a-time：逐条发送并等待回复；all：一次发送全部。"],
+    ["^Override the default thinking level for specific models\\. (.+) cycles in-session\\.$", "为指定模型单独设置默认思考级别。会话中按 $1 循环切换。"],
+    ["^Revert to global default [(](.+)[)]$", "恢复全局默认值（$1）"],
+    ["^saved to the global mcp\\.json$", "保存到全局 mcp.json"],
+    ["^Automatically copy selected text in fullscreen mode; disable to copy selections with (.+)$", "全屏模式下选中即自动复制；关闭后按 $1 复制所选内容"]
+  ],
   "labels": {
+    "Tools": "工具列表",
+    "Sign in": "登录",
+    "Sign out": "退出登录",
     "Anthropic extra usage": "Anthropic 额外用量",
+    "Reconnect": "重新连接",
+    "Exposure": "工具开放方式",
+    "Disable": "禁用",
+    "Disable in this project": "仅在此项目中禁用",
+    "Enable": "启用",
+    "Enable in this project": "仅在此项目中启用",
     "Theme": "主题",
     "Auto-compact": "自动压缩",
     "Steering mode": "引导消息模式",
@@ -12,10 +31,14 @@
     "Cache warming": "缓存预热",
     "Hide thinking": "隐藏思考",
     "Mermaid diagrams": "Mermaid 图表",
-    "Cache miss notices": "缓存未命中提示",
+    "Cache misses": "缓存未命中",
+    "Show link URLs": "显示链接地址",
+    "Compaction costs": "压缩费用",
+    "Reasoning drops": "推理内容被移除",
+    "Notices": "通知",
     "Collapse changelog": "折叠更新日志",
     "Quiet startup": "安静启动",
-    "Install telemetry": "安装遥测",
+
     "Default project trust": "默认项目信任",
     "Double-escape action": "连按两次 Esc 行为",
     "Tree filter mode": "树形过滤模式",
@@ -91,7 +114,7 @@
     "no providers": "无供应商",
     "✓ configured": "✓ 已配置",
     "• not configured": "• 未配置",
-    "System (matches your terminal colors)": "跟随系统（匹配终端配色）",
+
     "Share anonymous usage data": "共享匿名使用数据",
     "Don't share": "不共享",
     "skip setup": "跳过设置",
@@ -125,12 +148,22 @@
     "Summarize with custom prompt": "用自定义提示词摘要"
   },
   "descriptions": {
+    "Print link targets after link text, also when the terminal makes links clickable": "在链接文字后显示目标地址，即使终端支持点击链接也显示",
     "Warn when Anthropic subscription auth may use paid extra usage": "当 Anthropic 订阅认证可能使用付费额外用量时发出警告",
     "Use separate themes for light and dark terminal appearance": "分别为终端浅色/深色外观使用不同主题",
     "Theme created from your terminal's colors": "根据终端配色生成的主题",
     "Theme to use in automatic mode when the terminal is light": "自动模式下终端为浅色时使用的主题",
     "Theme to use in automatic mode when the terminal is dark": "自动模式下终端为深色时使用的主题",
     "Save and go back": "保存并返回",
+    "saved to the project mcp.json": "保存到项目 mcp.json",
+    "saved to mcp.json": "已保存到 mcp.json",
+    "for this session": "仅用于本次会话",
+    "opens the browser": "打开浏览器进行登录",
+    "deletes the stored credentials": "删除已保存的凭据",
+    "unreachable": "无法访问",
+    "called from codemode scripts, which find them with api()": "可从 codemode 脚本调用，并通过 api() 查找",
+    "not declared until tool_search loads them, then called directly; no codemode needed": "由 tool_search 加载后才会声明，然后可直接调用；无需 codemode",
+    "declared to the model like built-in tools": "像内置工具一样声明给模型",
     "Switch to one theme for light and dark": "浅色/深色共用同一个主题",
     "Automatically compact context when it gets too large": "上下文过大时自动压缩",
     "Enter while streaming queues steering messages. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.": "流式输出时按回车会把引导消息排队。'one-at-a-time'：一次投递一条并等待回复；'all'：一次性全部投递。",
@@ -139,10 +172,20 @@
     "off; streaming while the agent runs; idle also between runs while continuation stays profitable": "off：关闭；streaming：智能体运行期间预热；idle：在两次运行之间也预热（仅当后续仍划算时）",
     "Hide thinking blocks in assistant responses": "在助手回复中隐藏思考块",
     "Render Mermaid code blocks as Unicode diagrams": "把 Mermaid 代码块渲染为 Unicode 图表",
-    "Show transcript notices for cache costs and provider recovery diagnostics": "在会话记录中显示缓存开销与供应商恢复诊断提示",
+    "Notices about cache misses, cache warming, compaction costs and dropped reasoning": "缓存未命中、缓存预热、压缩费用和推理内容被移除的提示",
     "Show condensed changelog after updates": "更新后显示精简更新日志",
+    "Show a notice when a response re-bills a significant part of the prompt cache": "当回复导致提示缓存的大部分内容重新计费时显示提示",
+    "Show the cost of cache warming requests": "显示缓存预热请求的费用",
+    "Show the cost of compactions and branch summaries": "显示上下文压缩和分支摘要的费用",
+    "Show a notice when a provider drops reasoning items from a request": "当供应商从请求中移除推理内容时显示提示",
+    "Reconnect": "重新连接",
+    "Exposure": "工具开放方式",
+    "Disable": "禁用",
+    "Disable in this project": "仅在此项目中禁用",
+    "Enable": "启用",
+    "Enable in this project": "仅在此项目中启用",
     "Disable verbose printing at startup (header: keep only the startup header)": "启动时不输出冗余信息（header：仅保留启动头）",
-    "Send an anonymous version/update ping after changelog-detected updates": "检测到更新后发送匿名版本/更新上报",
+
     "Fallback behavior when no extension or saved trust decision decides project trust": "没有任何扩展或已保存的信任决定时，项目信任的回退行为",
     "Action when pressing Escape twice with empty editor": "输入框为空时连按两次 Esc 的行为",
     "Default filter when opening /tree": "打开 /tree 时的默认过滤方式",
@@ -151,7 +194,7 @@
     "Interface layout; regular mode uses the terminal's normal scrollback": "界面布局；regular 模式使用终端常规回滚缓冲",
     "Print the transcript or only a session resume hint when exiting fullscreen mode": "退出全屏时输出完整会话记录，或仅输出恢复会话的提示",
     "Scrollbar behavior in fullscreen mode; has no effect in regular mode": "全屏模式下的滚动条行为；regular 模式无效",
-    "Automatically copy selected text in fullscreen mode; disable to copy selections with Ctrl+X": "全屏模式下选中即自动复制；关闭后用 Ctrl+X 复制选中内容",
+
     "Lines per mouse-wheel event in fullscreen mode; 'auto' speeds up fast wheel spins where the terminal does not": "全屏模式下每次滚轮事件滚动的行数；'auto' 会在终端不支持时加速快速滚动",
     "Color theme for the interface": "界面配色主题",
     "Render images inline in terminal": "在终端内嵌渲染图片",
@@ -168,11 +211,11 @@
     "Show text placeholder instead": "改为显示文本占位符",
     "Show images inline in terminal": "在终端内嵌渲染图片",
     "No reasoning": "不推理",
-    "Very brief reasoning (~1k tokens)": "极简推理（约 1k tokens）",
-    "Light reasoning (~2k tokens)": "轻度推理（约 2k tokens）",
-    "Moderate reasoning (~8k tokens)": "中度推理（约 8k tokens）",
-    "Deep reasoning (~16k tokens)": "深度推理（约 16k tokens）",
-    "Extra-high reasoning (~32k tokens)": "超高推理（约 32k tokens）",
+    "Very brief reasoning": "极简推理",
+    "Light reasoning": "轻度推理",
+    "Moderate reasoning": "中度推理",
+    "Deep reasoning": "深度推理",
+    "Extra-high reasoning": "超高推理",
     "Maximum reasoning": "最大推理",
     "(current)": "（当前）",
     "Select a theme, or choose automatic to follow terminal appearance.": "选择一个主题，或选择「跟随系统」以匹配终端外观。",
@@ -185,13 +228,20 @@
     "Where to upload sessions with /share (auto prefers Radius when authenticated, otherwise GitHub Gist)": "用 /share 上传会话的去向（auto：已登录 Radius 时优先用 Radius，否则用 GitHub Gist）"
   },
   "texts": {
+    "MCP servers": "MCP 服务器",
+    "State: failed": "状态：连接失败",
+    "State: disabled": "状态：已禁用",
+    "State: needs sign-in": "状态：需要登录",
+    "State: starting": "状态：正在启动",
+    "State: connecting…": "状态：连接中…",
+    "Some tools override it with toolExposure.": "部分工具通过 toolExposure 单独设置了开放方式。",
     "Automatic Theme": "自动主题",
     "Light Theme": "浅色主题",
     "Dark Theme": "深色主题",
     "Per-Model Thinking Level": "各模型思考级别",
     "Thinking Level": "思考级别",
     "Enter/Space to change · Esc to cancel": "回车/空格 修改 · Esc 取消",
-    "Type to search · Enter/Space to change · Esc to cancel": "输入即搜索 · 回车/空格 修改 · Esc 取消",
+    "Type to search · enter/space to change · escape/ctrl+c to cancel": "输入即搜索 · 回车/空格 修改 · Esc/Ctrl+C 取消",
     "No settings available": "无可用设置项",
     "No matching settings": "没有匹配的设置",
     "Type to filter · Enter to select · Esc to go back": "输入即过滤 · 回车选择 · Esc 返回",
@@ -371,10 +421,27 @@
     "Custom summarization instructions": "自定义摘要指示"
   },
   "patterns": [
+    ["^(.+?) to change · (.+?) to cancel$", "$1 修改 · $2 取消"],
+    ["^Type to filter · (.+?) to select · (.+?) to go back$", "输入筛选 · $1 选择 · $2 返回"],
+    ["^(.+?) to select · (.+?) to go back$", "$1 选择 · $2 返回"],
     [
       "^Summary: written by the current model$",
       "摘要：由当前模型撰写"
     ],
+    ["^Saved to (.+)[.]$", "保存到 $1"],
+    ["^State: connected · ([0-9]+) tools? · resources$", "状态：已连接 · $1 个工具 · 支持资源"],
+    ["^State: connected · ([0-9]+) tools?$", "状态：已连接 · $1 个工具"],
+    ["^State: (.*)$", "状态：$1"],
+    ["^global: (.*)$", "全局配置：$1"],
+    ["^config: (.*)$", "配置：$1"],
+    ["^project override: (.*)$", "项目覆盖：$1"],
+    ["^MCP server (.+)$", "MCP 服务器 $1"],
+    ["^Exposure of (.+)$", "$1 的工具开放方式"],
+    ["^Tools of (.+)$", "$1 的工具"],
+    ["^Exposure (.+): (.*)$", "开放方式 $1：$2"],
+    ["^MCP request timed out after (.*)$", "MCP 请求等待 $1 后超时"],
+    ["^(.+?) select • (.+?) back$", "$1 选择 · $2 返回"],
+    ["^(.+?) save • (.+?) back$", "$1 保存 · $2 返回"],
     [
       "^Summary: written by (.*)$",
       "摘要：由 $1 撰写"
@@ -808,7 +875,7 @@
       " 排序 "
     ],
     [
-      "  save",
+      "^  save$",
       " 保存"
     ],
     [
@@ -1106,6 +1173,8 @@
     ]
   ],
   "statusTexts": {
+    "Your Radius membership credits have been used up. This model is now using pay-as-you-go credits.": "Radius 会员额度已用完。此模型已切换为按量付费。",
+    "/tree shows the full history.": "用 /tree 查看完整历史。",
     "Reloaded keybindings, extensions, skills, prompts, themes, and context files": "已重新加载快捷键、扩展、技能、提示词、主题与上下文文件",
     "Reloaded keybindings, extensions, skills, prompts, themes, and context files; saved project trust": "已重新加载快捷键、扩展、技能、提示词、主题与上下文文件；并已保存项目信任",
     "Forked to new session": "已分叉到新会话",
@@ -1144,6 +1213,8 @@
     "No login providers available.": "没有可用的登录方式。"
   },
   "statusPatterns": [
+    ["^(.*[$][0-9]+[.][0-9]+ )[(]sub[)]( .*)?$", "$1订阅$2"],
+    ["^(.*[$][0-9]+[.][0-9]+ )[(]payg[)]( .*)?$", "$1按量$2"],
     [
       "^more$",
       "更多"
@@ -1350,6 +1421,8 @@
     ]
   ],
   "textPatterns": [
+    ["^\u001b\\[1m\\[earlier messages compacted\\]\u001b\\[22m$", "\u001b[1m[早期消息已压缩]\u001b[22m"],
+    ["^Messages before this point [(](.+) tokens[)] were compacted into the summary below[.]$", "此前的消息（$1 tokens）已压缩为下方摘要。"],
     [
       "^Anthropic dropped (\\d+) thinking blocks? \\(details in session\\)$",
       "Anthropic 丢弃了 $1 个思考块（详见会话）"

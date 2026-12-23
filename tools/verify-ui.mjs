@@ -3,7 +3,7 @@
  *
  * 做三件事，全部离线、不启动 TUI：
  *   1. 用**运行时真正的 chunk 类**渲染若干界面，对比安装汉化前后的输出；
- *   2. 断言风格 A 的关键性质：标签中文化、值列位置不变、英文说明行保留、追加「中文：…」行、
+ *   2. 断言关键性质：标签中文化、值列位置不变、说明中文 + 英文双语呈现（不加“中文：”前缀）、
  *      提示行中文化、所有行不超出终端宽度、可重复安装（幂等）；
  *   3. 词典漂移检查：词典里的每个英文键都必须仍能在 Pi 安装目录的源码里找到
  *      （Pi 升级改了文案时立刻报警）。加 --strict 时漂移即失败。
@@ -41,6 +41,12 @@ if (!piRoot) {
   process.exit(1);
 }
 console.log(`pi 安装目录：${piRoot}`);
+// 源码版 MCP 视图与扩展必须使用同一个 pi-tui 实例。
+const { registerHooks } = await import("node:module");
+const mcpUrl = pathToFileURL(path.join(piRoot, "dist/extensions/mcp/ui.js")).href;
+registerHooks({ resolve(specifier, context, next) {
+  return next(specifier, specifier === "@earendil-works/pi-tui" ? { ...context, parentURL: mcpUrl } : context);
+} });
 
 const WANTED = [
   "initTheme", "visibleWidth", "SettingsList", "SelectList", "Container",
@@ -54,6 +60,9 @@ const { names, missing } = await ui.loadNames(piRoot, WANTED, () => { });
 check(missing.length === 0, "运行时类全部可用", `缺失：${missing.join(", ")}`);
 const vw = names.visibleWidth ?? ((s) => s.length);
 names.initTheme();
+const { KeybindingsManager } = await import(pathToFileURL(path.join(piRoot, "dist/core/keybindings.js")).href);
+const { names: bindings } = await ui.loadNames(piRoot, ["setKeybindings"], noop);
+bindings.setKeybindings(new KeybindingsManager({}));
 
 /* ------------------------------------------------------------ 渲染被测界面 ---- */
 
@@ -64,7 +73,7 @@ const cfg = {
   transport: "auto", httpIdleTimeoutMs: 300000, cacheWarmingMode: "off", thinkingLevel: "medium",
   availableThinkingLevels: ["off", "low", "medium", "high"],
   modelThinkingLevels: { "daybreak/gpt-5.1": "high" },
-  currentTheme: "default", terminalTheme: "dark", availableThemes: [{ name: "default", light: false, dark: true }],
+  currentTheme: "default", terminalTheme: "dark", availableThemes: ["system", "dark", "light"], sessionShareDestination: "auto",
   hideThinkingBlock: false, mermaidRenderingMode: "auto", collapseChangelog: true, enableInstallTelemetry: true,
   doubleEscapeAction: "none", treeFilterMode: "default", showHardwareCursor: false, showCacheMissNotices: true,
   defaultProjectTrust: "ask", editorPaddingX: 1, outputPad: 1, autocompleteMaxVisible: 8, quietStartup: false,
@@ -149,15 +158,34 @@ const colDrift = settingsRows.filter((r) => beforeCols.has(r.value) && beforeCol
 check(colDrift.length === 0, "设置界面值列位置不变",
   colDrift.map((r) => `${r.label} → 值 ${r.value} 列 ${r.col}（原 ${beforeCols.get(r.value)}）`).join("；"));
 
-// 3) 英文说明行保留（不再被就地替换）
+// 3) 英文说明行保留，底部追加中文译文且不加标签前缀
 const EN_DESC = "  Automatically compact context when it gets too large";
-check(after.settings.includes(EN_DESC), "英文说明行保留", "未找到原始英文说明行");
+check(after.settings.includes(EN_DESC), "设置说明英文原文保留");
+check(after.settings.some((l) => l.trim() === "上下文过大时自动压缩"), "设置说明追加中文译文");
+check(!after.settings.some((l) => l.includes("中文：")), "设置说明不出现‘中文：’前缀");
 
-// 4) 追加“中文：…”行
-check(after.settings.some((l) => l.trim() === "中文：上下文过大时自动压缩"), "说明追加中文行");
-
-// 5) 提示行中文化
-check(after.settings.some((l) => l.trim() === "输入即搜索 · 回车/空格 修改 · Esc 取消"), "设置提示行中文化");
+const list = new names.SettingsSelectorComponent(cfg, callbacks).settingsList;
+check(after.settings.indexOf(EN_DESC) > after.settings.findIndex(l => l.includes("上下文过大")), "中文说明在英文前面");
+check(after.settings.some(l => l.includes("输入即搜索") && l.includes("Ctrl+C")), "设置提示保留取消快捷键");
+for (const item of list.items) {
+  list.selectItem(item.id);
+  const footer = list.render(64).map(strip).join("\n").split("\n\n").at(-2);
+  check(hasZh([footer]) && !footer.includes("中文："), "设置说明：" + item.label, footer);
+}
+for (const id of ["notices", "warnings"]) {
+  const child = list.items.find(item => item.id === id).submenu("", noop).settingsList;
+  for (const item of child.items) {
+    child.selectItem(item.id);
+    const lines = child.render(68).map(strip);
+    const body = lines.join("\n");
+    check(body.includes(dict.labels[item.label] + " · " + item.label) && body.includes(dict.descriptions[item.description].slice(0, 8)) &&
+      body.includes(item.description.slice(0, 12)) && !body.includes("中文：") && lines.every(l => vw(l) <= 68), "真实子页面：" + item.label, body);
+  }
+}
+const themeMenu = list.items.find(item => item.id === "theme").submenu("dark", noop);
+list.submenuComponent = themeMenu;
+const themeRows = list.render(160).map(strip).join("\n");
+check(themeRows.includes("主题 · Theme") && themeRows.includes("跟随系统 · automatic") && themeRows.includes("分别为终端浅色/深色外观使用不同主题 · Use separate themes"), "主题子页面中英双语", themeRows);
 
 // 6) 宽度安全
 for (const [key, lines] of Object.entries(after)) {
@@ -216,6 +244,27 @@ if (chromeProbe.error) {
   check(chromeProbe.marked.some((l) => l.includes("当前会话")), "模板行（Current session: …）已汉化", chromeProbe.marked.filter((l) => l.trim()).join("；"));
   check(!hasZh(chromeProbe.control), "编辑器容器之外不翻译（聊天记录/输入框）", chromeProbe.control.filter((l) => l.trim()).join("；"));
 }
+
+const { McpManagerView } = await import(mcpUrl);
+const { theme } = await import(pathToFileURL(path.join(piRoot, "dist/modes/interactive/theme/theme.js")).href);
+const mcpHost = new names.Container();
+mcpHost.addChild(Object.create(names.Editor.prototype));
+function renderMcp(menu) {
+  const view = new McpManagerView({ requestRender: noop }, theme, new KeybindingsManager({}));
+  mcpHost.addChild(view);
+  void view.menu(() => ({ cancelLabel: "back", ...menu }));
+  const lines = view.render(100).map(strip);
+  check(lines.every(l => vw(l) <= 100), "MCP 宽度：" + menu.title);
+  return lines.join("\n");
+}
+const server = renderMcp({ title: "MCP server tavily", details: "npx -y tavily-mcp\nglobal: C:/test/mcp.json\nState: failed", error: "MCP request timed out after 60000ms", confirmLabel: "select", items: [
+  { value: "reconnect", label: "Reconnect" }, { value: "exposure", label: "Exposure", description: "codemode" },
+  { value: "disable", label: "Disable", description: "saved to the global mcp.json" },
+  { value: "disable-project", label: "Disable in this project", description: "saved to the project mcp.json" },
+] });
+check(!server.includes("保存d") && ["MCP 服务器 tavily", "npx -y tavily-mcp", "C:/test/mcp.json", "连接失败", "60000ms", "重新连接", "全局 mcp.json", "项目 mcp.json", "返回"].every(s => server.includes(s)), "MCP 服务器详情及保存范围", server);
+const modes = renderMcp({ title: "Exposure of tavily", details: "Saved to C:/test/mcp.json.", confirmLabel: "save", items: ["codemode", "deferred", "direct"].map((value, i) => ({ value, label: (i ? "  " : "✓ ") + value, description: ["called from codemode scripts, which find them with api()", "not declared until tool_search loads them, then called directly; no codemode needed", "declared to the model like built-in tools"][i] })) });
+check(["tavily 的工具开放方式", "保存到 C:/test/mcp.json", "✓ codemode", "脚本调用", "deferred", "加载后", "direct", "内置工具", "返回"].every(s => modes.includes(s)), "MCP 开放方式及说明", modes);
 
 check(hasZh(after.auth), "认证方式选择已中文化", after.auth.filter((l) => l.trim()).join("；"));
 
@@ -329,6 +378,12 @@ check(textRoleToast.startsWith("Error: "), "非 error/warning 角色的同类文
 // 状态行/通知模板（批次 17-18，走 statusPatterns / textPatterns）
 const cacheMiss = strip(String(names.theme.fg("warning", "Cache miss after model switch: 12.3k tokens re-billed (~$0.03)")));
 check(cacheMiss.includes("切换模型后缓存未命中") && cacheMiss.includes("重新计费"), "缓存未命中通知（含模型切换变体）已中文化", cacheMiss);
+for (const [label, zh] of [["sub", "订阅"], ["payg", "按量"]]) {
+  const stats = strip(names.theme.fg("dim", "↑20 $0.120 (" + label + ") 25%"));
+  check(stats === "↑20 $0.120 " + zh + " 25%", "计费标识 " + label, stats);
+}
+check(strip(names.theme.fg("warning", "Warning: Your Radius membership credits have been used up. This model is now using pay-as-you-go credits.")).includes("按量付费"), "Radius 额度耗尽警告");
+check(strip(names.theme.fg("customMessageLabel", "\x1b[1m[earlier messages compacted]\x1b[22m")).includes("早期消息已压缩"), "历史压缩提示");
 const droppedThinking = strip(String(names.theme.fg("warning", "Anthropic dropped 3 thinking blocks (details in session)")));
 check(droppedThinking.includes("丢弃了 3 个思考块"), "思考块丢弃通知已中文化", droppedThinking);
 const compactedTimes = strip(String(names.theme.fg("dim", "Session compacted 2 times")));
@@ -539,6 +594,7 @@ check(
 const pkgsRoot = path.resolve(piRoot, "..", "..");
 const SOURCE_DIRS = [
   path.join(piRoot, "dist/modes"),
+  path.join(piRoot, "dist/extensions/mcp"),
   path.join(piRoot, "dist/core"),
   path.join(piRoot, "dist/bundle/chunks"),
   path.join(pkgsRoot, "@earendil-works", "pi-tui", "dist"),
